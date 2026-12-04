@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import { decemberTournament } from '../shared/decemberTournament.js'
 import JarvisAdminTools from './JarvisAdminTools.jsx'
 import JarvisHomepageSync from './JarvisHomepageSync.jsx'
 import JarvisRegistrationSync from './JarvisRegistrationSync.jsx'
@@ -21,7 +22,7 @@ const special = isTournament || isRoster || isFallSoftball || isFallCaptain || i
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     {isRoster ? <TournamentRoster /> :
-      isTournament ? <TournamentPublic /> :
+      isTournament ? (params.get("tournament") === decemberTournament.key ? <App /> : <TournamentPublic />) :
       isFallSchedule ? <FallSoftballSchedule /> :
       isFallCaptain ? <FallCaptainRoster /> :
       isFallSoftball ? <FallSoftballRegistration /> :
