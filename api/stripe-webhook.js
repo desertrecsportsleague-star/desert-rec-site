@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { WINTER_KEY } from "../shared/winterSoftball.js";
 import { createClient } from "@supabase/supabase-js";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -29,6 +30,16 @@ paid_at: paidAt,
 
 if (session.payment_intent) {
 updatePayload.stripe_payment_intent = session.payment_intent;
+}
+
+if (paymentType === "winter_softball_team") {
+ if(!metadata.teamId || metadata.seasonKey!==WINTER_KEY || session.currency!=="usd" || session.amount_total!==Number(metadata.amount))throw new Error("Invalid winter payment metadata.");
+ const {data:team,error:lookupError}=await supabaseAdmin.from("teams").select("id,stripe_session_id,paid_status").eq("id",metadata.teamId).eq("season_key",WINTER_KEY).single();
+ if(lookupError||!team||team.stripe_session_id!==session.id)throw new Error("Winter Stripe session mismatch.");
+ if(String(team.paid_status).toLowerCase()==="paid")return;
+ const {error}=await supabaseAdmin.from("teams").update(updatePayload).eq("id",team.id).eq("season_key",WINTER_KEY).eq("stripe_session_id",session.id);
+ if(error)throw error;
+ return;
 }
 
 if (paymentType === "tournament_team") {

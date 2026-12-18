@@ -1,9 +1,12 @@
+import { winterPublic } from "../shared/winterServer.js";
+import { WINTER_KEY } from "../shared/winterSoftball.js";
 import { decemberTournament } from "../shared/decemberTournament.js";
 import {createClient} from "@supabase/supabase-js";
 const db=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY);
 const key = decemberTournament.key + (process.env.VERCEL_ENV === "preview" ? "_test" : "");
 export default async function handler(req,res){
  try {
+  if(req.query?.season===WINTER_KEY || req.body?.seasonKey===WINTER_KEY)return await winterPublic(req,res,db);
   if(req.method==="GET"){
    const {data,error}=await db.from("tournament_registrations").select("id,tournament_key,team_name").eq("tournament_key",key).eq("payment_status","paid").eq("status","confirmed");
    if(error)throw error;

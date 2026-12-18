@@ -1,4 +1,6 @@
 import Stripe from "stripe";
+import { winterCheckout } from "../shared/winterServer.js";
+import { WINTER_KEY } from "../shared/winterSoftball.js";
 import { createClient } from "@supabase/supabase-js";
 
 import { decemberTournament, decemberTournamentPath } from "../shared/decemberTournament.js";
@@ -10,6 +12,7 @@ const db = createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_RO
 export default async function handler(req,res) {
  if(req.method!=="POST") return res.status(405).json({error:"Method not allowed"});
  try {
+  if(req.body?.seasonKey===WINTER_KEY)return await winterCheckout(req,res,db,stripe);
   const {sport,tournamentKey,teamName,captainName,captainEmail,captainPhone,signature,waiverAccepted,captainDutyAccepted,electronicAccepted}=req.body||{};
   const isPreview=process.env.VERCEL_ENV==="preview";
   if(isPreview&&!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_"))return res.status(503).json({error:"Preview Stripe test key is not configured."});
