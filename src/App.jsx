@@ -1126,7 +1126,7 @@ export default function App() {
                 <div className="home-league-card-content">
                   <span className="home-league-badge">Softball</span>
                   <h3>Winter 2027 Coed Softball</h3>
-                  <p>Starts January 7 · Thursdays, 6–10 PM · Earl Edgar Park for Weeks 1–2, then Sundance Park.</p>
+                  <p>Starts January 7 · Thursdays, 6–10 PM · Earl Edgar Park: Weeks 1–4 & 8 · Sundance Park: Weeks 5–7.</p>
                   <ul><li>$550 per team · 8 team spots</li><li>Captain pays; players and substitutes sign individually</li><li>Weekly schedules and standings</li></ul>
                   <button className="primary" onClick={() => window.location.assign("/winter-softball")}>Register for Winter Softball</button> <button onClick={() => window.location.assign("/winter-softball?tab=waiver")}>Player Waiver</button>
                 </div>
