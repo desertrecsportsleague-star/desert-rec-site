@@ -1,4 +1,4 @@
-import { WINTER_KEY, WINTER_PATH, winterStandings } from "./winterSoftball.js";
+import { WINTER_KEY, WINTER_PATH, winterStandings, resolveWinterGame, winterPlayoffNames } from "./winterSoftball.js";
 export async function winterCheckout(req,res,db,stripe) {
  if(process.env.VERCEL_ENV==="preview" || ! /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY||"")) return res.status(503).json({error:"Live season checkout is available only on the production website."});
  const {teamName,captainName,captainEmail,captainPhone,signature,waiverAccepted,captainDutyAccepted,electronicAccepted}=req.body||{};
@@ -18,14 +18,17 @@ export async function winterPublic(req,res,db){
  if(req.method==="GET"){
   const {data:season,error}=await db.from("seasons").select("season_key,name,title,status,start_date,end_date,day_label,location,city,team_cap,team_price_cents,registration_enabled,registration_close_at,schedule_enabled,standings_enabled,settings").eq("season_key",WINTER_KEY).single();
   if(error)throw error;
-  const [t,g,m,h]=await Promise.all([
+  const [t,g,m,h,p]=await Promise.all([
    db.from("teams").select("id,team_name,paid_status").eq("season_key",WINTER_KEY).ilike("paid_status","paid").order("team_name"),
-   db.from("schedule_games").select("id,week,home_team_id,away_team_id,game_date,game_time,field,status,home_score,away_score").eq("season_key",WINTER_KEY).order("week").order("game_time"),
+   db.from("schedule_games").select("id,week,home_team_id,away_team_id,game_date,game_time,field,status,home_score,away_score,notes").eq("season_key",WINTER_KEY).order("week").order("game_time").order("field"),
    db.from("team_standings").select("team_id,seed,wins,losses,ties,runs_for,runs_against,differential").eq("season_key",WINTER_KEY),
-   db.from("teams").select("id",{count:"exact",head:true}).eq("season_key",WINTER_KEY).ilike("paid_status","pending").gt("created_at",new Date(Date.now()-45*60*1000).toISOString())
+   db.from("teams").select("id",{count:"exact",head:true}).eq("season_key",WINTER_KEY).ilike("paid_status","pending").gt("created_at",new Date(Date.now()-45*60*1000).toISOString()),
+   db.from("playoff_games").select("id,round_name,seed_home,seed_away,game_order,home_team_id,away_team_id,game_date,game_time,field,status,home_score,away_score").eq("season_key",WINTER_KEY).order("game_order")
   ]);
-  if(t.error||g.error||m.error||h.error)throw t.error||g.error||m.error||h.error;
-  return res.status(200).json({season,teams:t.data||[],games:season.schedule_enabled?g.data||[]:[],standings:season.standings_enabled?winterStandings(t.data||[],g.data||[],m.data||[]):[],held:h.count||0});
+  if(t.error||g.error||m.error||h.error||p.error)throw t.error||g.error||m.error||h.error||p.error;
+  const games=(g.data||[]).map(game=>{const {notes,...publicGame}=resolveWinterGame(game,t.data||[]);return publicGame;});
+  const playoffs=(p.data||[]).map(game=>winterPlayoffNames(game,t.data||[]));
+  return res.status(200).json({season,teams:t.data||[],games:season.schedule_enabled?games:[],playoffs:season.schedule_enabled?playoffs:[],standings:season.standings_enabled?winterStandings(t.data||[],games,m.data||[]):[],held:h.count||0});
  }
  if(req.method!=="POST")return res.status(405).json({error:"Method not allowed"});
  if(process.env.VERCEL_ENV==="preview")return res.status(403).json({error:"Waivers are accepted only on the production website."});

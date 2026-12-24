@@ -14,3 +14,35 @@ export function winterStandings(teams,games,overrides=[]) {
  const used=new Set(entries.filter(t=>t.seed!=null).map(t=>t.seed));let n=1;for(const t of entries)if(t.seed==null){while(used.has(n))n++;t.seed=n;used.add(n);}
  return entries.sort((a,b)=>a.seed-b.seed);
 }
+
+/** Approved fixtures may precede registration. Names are schedule metadata, never payment evidence. */
+const winterName = name => String(name || "").trim().replace(/\s+/g," ").toLowerCase();
+export function winterFixtureNames(notes) {
+ try {
+  const x=JSON.parse(notes||"null")?.winter_fixture;
+  if(typeof x?.home==="string"&&typeof x?.away==="string"&&x.home.trim()&&x.away.trim())return x;
+ }catch{}
+ return null;
+}
+export function resolveWinterGame(game,teams) {
+ const paid=teams.filter(isPaid), fixture=winterFixtureNames(game.notes);
+ function side(id,name) {
+  const linked=paid.find(t=>t.id===id);
+  const matches=name?paid.filter(t=>winterName(t.team_name)===winterName(name)):[];
+  const team=linked||(matches.length===1?matches[0]:null);
+  return {id:team?.id||null,name:team?.team_name||name||null};
+ }
+ const home=side(game.home_team_id,fixture?.home),away=side(game.away_team_id,fixture?.away);
+ return {...game,home_team_id:home.id,away_team_id:away.id,home_name:home.name,away_name:away.name};
+}
+const playoffSlots={
+ "Quarterfinal 1":["#3","#6"],"Quarterfinal 2":["#4","#5"],
+ "Semifinal 1":["#2","Winner QF 1 (3/6)"],"Semifinal 2":["#1","Winner QF 2 (4/5)"],
+ "Seventh Place":["#7","#8"],"Fifth Place":["Loser QF 1","Loser QF 2"],
+ "Championship":["Winner SF 1","Winner SF 2"],"Third Place":["Loser SF 1","Loser SF 2"]
+};
+export function winterPlayoffNames(game,teams) {
+ const fallback=playoffSlots[game.round_name]||[game.seed_home?"#"+game.seed_home:"TBD",game.seed_away?"#"+game.seed_away:"TBD"];
+ const names=Object.fromEntries(teams.filter(isPaid).map(t=>[t.id,t.team_name]));
+ return {...game,week:8,home_name:names[game.home_team_id]||fallback[0],away_name:names[game.away_team_id]||fallback[1]};
+}
